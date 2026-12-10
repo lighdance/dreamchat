@@ -15,6 +15,15 @@ DB_PATH = os.environ.get("DB_PATH") or (
     "/tmp/star_dream.db" if os.environ.get("VERCEL") else _DEFAULT_DB_PATH
 )
 
+# 演示账号：应用启动时幂等创建（Vercel 临时数据库冷启动后也能登录）。
+# 设 SEED_DEMO_USER=0/false 可关闭；账号密码可用环境变量覆盖。
+SEED_DEMO_USER = os.environ.get("SEED_DEMO_USER", "1").lower() not in (
+    "0", "false", "no", "off"
+)
+DEMO_USERNAME = os.environ.get("DEMO_USERNAME", "demo")
+DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "Demo1234")
+DEMO_EMAIL = os.environ.get("DEMO_EMAIL", "demo@example.com")
+
 # 登录失败计数规则
 LOGIN_MAX_FAILURES = 5          # 连续失败 5 次触发验证码
 LOGIN_FAIL_WINDOW_SECONDS = 600  # 10 分钟窗口
