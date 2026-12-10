@@ -376,7 +376,16 @@ body::after{
       if (json.code === 0 && json.data) {
         if (type === 'login') loginCaptchaId = json.data.captcha_id;
         else regCaptchaId = json.data.captcha_id;
-        img.src = json.data.captcha_image;
+        // 用独立图片接口加载，避免部分浏览器对 data: URI 渲染异常
+        delete img.dataset.retried;
+        img.onerror = () => {
+          if (!img.dataset.retried) {
+            img.dataset.retried = '1';
+            loadCaptcha(type);
+          }
+        };
+        img.src = API_BASE + '/api/auth/captcha/image?cid='
+          + encodeURIComponent(json.data.captcha_id) + '&t=' + Date.now();
         // 仅本地开发：显示验证码答案，方便测试（线上不返回该字段）
         let hint = document.getElementById(type + '-cap-answer');
         if (json.data.answer) {
