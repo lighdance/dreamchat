@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>接口诊断</title>
+<style>
+  body{background:#0b1020;color:#cfdaff;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;padding:24px;margin:0}
+  h1{font-size:18px;color:#fff}
+  .card{background:#121a2e;border:1px solid #24304d;border-radius:10px;padding:14px 16px;margin:14px 0;white-space:pre-wrap;word-break:break-all}
+  .ok{border-color:#2f7d5b}
+  .bad{border-color:#a34747}
+  .muted{color:#7e8bb0}
+  button{background:#3b5bdb;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:14px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>星梦接口诊断</h1>
+<p class="muted">本页依次请求后端接口，把状态码和原始返回显示出来。请把整页截图发给开发者。</p>
+<button id="run">重新检测</button>
+<div id="out"></div>
+<script>
+const out = document.getElementById('out');
+function add(title, ok, text){
+  const d = document.createElement('div');
+  d.className = 'card ' + (ok ? 'ok' : 'bad');
+  d.textContent = title + '\n\n' + text;
+  out.appendChild(d);
+}
+async function probe(name, url, opts){
+  const t0 = Date.now();
+  try{
+    const res = await fetch(url, Object.assign({credentials:'include'}, opts||{}));
+    const txt = await res.text();
+    add(name + '  [HTTP ' + res.status + ']  ' + (Date.now()-t0) + 'ms',
+        res.ok,
+        'Content-Type: ' + (res.headers.get('content-type')||'') + '\n\n' + (txt.slice(0,1200) || '(空响应)'));
+  }catch(e){
+    add(name + '  [网络错误]', false, String(e));
+  }
+}
+async function run(){
+  out.innerHTML = '';
+  await probe('1) GET /api/health', '/api/health');
+  await probe('2) GET /api/auth/captcha', '/api/auth/captcha');
+  await probe('3) POST /api/auth/login (demo)', '/api/auth/login', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({account:'demo', password:'Demo1234'})
+  });
+}
+document.getElementById('run').addEventListener('click', run);
+run();
+</script>
+</body>
+</html>
