@@ -412,8 +412,10 @@ body::after{
 
   // ============ 验证码 ============
   async function loadCaptcha(type) {
-    const box = $('#' + type + '-captcha-box');
-    const img = $('#' + type + '-captcha-img');
+    // 注册表单元素统一使用 reg- 前缀，登录使用 login- 前缀
+    const pfx = type === 'login' ? 'login' : 'reg';
+    const box = $('#' + pfx + '-captcha-box');
+    const img = $('#' + pfx + '-captcha-img');
     capLog('enter ' + type + ' box=' + (!!box) + ' img=' + (!!img) + ' hidden=' + (img ? (img.offsetParent === null) : '-'));
     try {
       let res = null, lastErr = null;
@@ -455,12 +457,12 @@ body::after{
             codeEl.textContent = json.data.answer;
           }
           const outerField = (img && img.closest('.field'))
-            || document.getElementById(type + '-captcha-field')
+            || document.getElementById(pfx + '-captcha-field')
             || (box && box.closest('.field'));
-          let hint = document.getElementById(type + '-cap-answer');
+          let hint = document.getElementById(pfx + '-cap-answer');
           if (outerField && !hint) {
             hint = document.createElement('p');
-            hint.id = type + '-cap-answer';
+            hint.id = pfx + '-cap-answer';
             hint.style.cssText = 'margin:6px 0 0;font-size:12px;color:#7ee0a3';
             outerField.appendChild(hint);
           }
@@ -468,7 +470,7 @@ body::after{
         } else {
           const codeEl = box && box.querySelector('.cap-text');
           if (codeEl) codeEl.remove();
-          const oldHint = document.getElementById(type + '-cap-answer');
+          const oldHint = document.getElementById(pfx + '-cap-answer');
           if (oldHint) oldHint.remove();
           if (img) {
             img.style.display = '';
