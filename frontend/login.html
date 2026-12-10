@@ -173,6 +173,42 @@ body::after{
 </style>
 </head>
 <body>
+<script>
+(function(){
+  var box=document.createElement('div');
+  box.id='__capdbg';
+  box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99999;max-width:52vw;max-height:46vh;overflow:auto;background:rgba(0,0,0,.88);color:#7CFC00;font:12px/1.55 Consolas,monospace;padding:8px 10px;border:1px solid #3a6;border-radius:6px;white-space:pre-wrap;';
+  function log(m){ try{ var t=new Date().toLocaleTimeString(); box.textContent += (box.textContent?'\n':'')+'['+t+'] '+m; }catch(e){} }
+  function attach(){ if(document.body){ document.body.appendChild(box); log('debug ready'); } else setTimeout(attach,50); }
+  attach();
+  var of=window.fetch;
+  window.fetch=function(input){
+    var url=(typeof input==='string')?input:((input&&input.url)||'');
+    var p=of.apply(this,arguments);
+    if(url.indexOf('/api/auth/captcha')>=0){
+      log('FETCH '+url.slice(0,90));
+      p.then(function(res){
+        log('  status='+res.status+' ok='+res.ok+' ct='+(res.headers.get('content-type')||''));
+        res.clone().text().then(function(txt){
+          var code='?'; try{code=JSON.parse(txt).code;}catch(e){code='PARSE_ERR';}
+          log('  len='+txt.length+' code='+code+' hasImg='+(txt.indexOf('captcha_image')>=0)+' head='+txt.slice(0,80).replace(/\s+/g,' '));
+        }).catch(function(e){ log('  readBodyErr '+e.message); });
+      }).catch(function(e){ log('  FETCH_REJECT '+(e&&e.message)); });
+    }
+    return p;
+  };
+  document.addEventListener('error',function(e){
+    var t=e.target;
+    if(t&&t.tagName==='IMG'){ var s=t.src||''; log('IMG_ERROR id='+(t.id||'')+' src='+s.slice(0,70)); }
+  },true);
+  document.addEventListener('load',function(e){
+    var t=e.target;
+    if(t&&t.tagName==='IMG'&&(t.id||'').indexOf('captcha')>=0){ log('IMG_OK id='+t.id+' nw='+t.naturalWidth); }
+  },true);
+  window.addEventListener('error',function(e){ log('WINDOW_ERR '+(e.message||'')); });
+  window.addEventListener('unhandledrejection',function(e){ var r=e.reason; log('PROMISE_REJ '+((r&&r.message)||r)); });
+})();
+</script>
 
 <main class="auth">
   <!-- 品牌区 -->
