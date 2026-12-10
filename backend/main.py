@@ -8,13 +8,14 @@ import auth
 import dream
 import history
 from config import SECRET_KEY
-from database import init_db, seed_cities
+from database import init_db, seed_cities, seed_demo_user
 
 app = FastAPI(title="星梦智能助手", version="0.1.0")
 
 # 数据库初始化
 init_db()
 seed_cities()
+seed_demo_user()
 
 # Session（会话级登录态）
 app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY, same_site="lax")
