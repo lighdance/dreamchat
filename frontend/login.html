@@ -339,6 +339,7 @@ body::after{
 
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  function capLog(m){ try{ var b=document.getElementById('__capdbg'); if(b){ b.textContent += '\n['+new Date().toLocaleTimeString()+'] '+m; } }catch(e){} }
 
   const loginForm = $('#login-form');
   const registerForm = $('#register-form');
@@ -382,8 +383,15 @@ body::after{
     $('#auth-title').textContent = isLogin ? '欢迎回来' : '创建账号';
     $('#auth-sub').textContent = isLogin ? '登录后查看你的星盘与梦境记录' : '注册后即可生成第一份专属报告';
     clearErrors(document);
-    // 切到注册时确保注册验证码已加载
-    if (!isLogin && !regCaptchaId) loadCaptcha('register');
+    // 切到注册时确保验证码已加载；若图片在隐藏状态下未真正绘制(naturalWidth=0)，强制在可见时重载
+    if (!isLogin) {
+      const rimg = document.getElementById('reg-captcha-img');
+      const painted = rimg && rimg.naturalWidth > 0;
+      if (!regCaptchaId || !painted) {
+        regCaptchaId = '';
+        loadCaptcha('register');
+      }
+    }
   }
   $$('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.getAttribute('data-tab'))));
   $$('[data-switch]').forEach(a => a.addEventListener('click', (e) => {
@@ -406,6 +414,7 @@ body::after{
   async function loadCaptcha(type) {
     const box = $('#' + type + '-captcha-box');
     const img = $('#' + type + '-captcha-img');
+    capLog('enter ' + type + ' box=' + (!!box) + ' img=' + (!!img) + ' hidden=' + (img ? (img.offsetParent === null) : '-'));
     try {
       let res = null, lastErr = null;
       for (let attempt = 0; attempt < 2 && !res; attempt++) {
@@ -418,6 +427,7 @@ body::after{
       }
       if (!res) throw lastErr || new Error('network');
       const json = await res.json();
+      capLog('json ' + type + ' code=' + json.code + ' answer=' + ((json.data && json.data.answer) ? 'Y' : 'N') + ' imgLen=' + ((json.data && json.data.captcha_image) ? json.data.captcha_image.length : 0));
       if (json.code === 0 && json.data) {
         if (type === 'login') loginCaptchaId = json.data.captcha_id;
         else regCaptchaId = json.data.captcha_id;
@@ -467,7 +477,9 @@ body::after{
             const cid = json.data.captcha_id;
             const endpointUrl = API_BASE + '/api/auth/captcha/image?cid='
               + encodeURIComponent(cid) + '&t=' + Date.now();
+            img.onload = () => capLog('IMG_LOAD ' + type + ' nw=' + img.naturalWidth);
             img.onerror = () => {
+              capLog('IMG_ERROR ' + type + ' fallback=' + img.dataset.fallback + ' retried=' + img.dataset.retried);
               // 内嵌 data URI 失败时，回退到独立图片接口
               if (!img.dataset.fallback && json.data.captcha_image) {
                 img.dataset.fallback = '1';
@@ -481,6 +493,7 @@ body::after{
               }
             };
             // 优先用 JSON 内嵌的 base64 图片，避免二次请求被浏览器扩展/缓存拦截
+            capLog('setSrc ' + type + ' hidden=' + (img.offsetParent === null));
             img.src = json.data.captcha_image || endpointUrl;
           }
         }
@@ -648,7 +661,7 @@ body::after{
 
   // ============ 初始化 ============
   switchTab('login');
-  loadCaptcha('register'); // 预加载注册验证码
+  // 注册验证码在首次切到注册标签时于可见状态加载（避免隐藏面板下图片不绘制）
 })();
 </script>
 <script>
