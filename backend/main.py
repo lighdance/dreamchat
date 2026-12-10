@@ -47,6 +47,18 @@ app.include_router(dream.router)
 app.include_router(history.router)
 
 
+@app.middleware("http")
+async def no_cache_html(request, call_next):
+    """HTML 页面禁止缓存，避免更新后浏览器仍使用旧版前端。"""
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.endswith(".html"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
 @app.get("/api/health")
 def health():
     return {"code": 0, "message": "ok", "data": {}}
