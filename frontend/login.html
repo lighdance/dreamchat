@@ -377,6 +377,19 @@ body::after{
         if (type === 'login') loginCaptchaId = json.data.captcha_id;
         else regCaptchaId = json.data.captcha_id;
         img.src = json.data.captcha_image;
+        // 仅本地开发：显示验证码答案，方便测试（线上不返回该字段）
+        let hint = document.getElementById(type + '-cap-answer');
+        if (json.data.answer) {
+          if (!hint) {
+            hint = document.createElement('p');
+            hint.id = type + '-cap-answer';
+            hint.style.cssText = 'margin:4px 0 0;font-size:11px;color:#7ee0a3;letter-spacing:.03em';
+            $('#' + type + '-captcha').closest('.captcha-field').appendChild(hint);
+          }
+          hint.textContent = '本地测试答案：' + json.data.answer;
+        } else if (hint) {
+          hint.remove();
+        }
       } else {
         toast('验证码加载失败，请点击重试');
       }
