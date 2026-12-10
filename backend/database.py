@@ -1,7 +1,9 @@
 """SQLite 数据库连接与建表。"""
 import sqlite3
 
-from config import DB_PATH
+import bcrypt
+
+from config import DB_PATH, DEMO_EMAIL, DEMO_PASSWORD, DEMO_USERNAME, SEED_DEMO_USER
 
 # 建表 SQL（字段与《数据库设计.md》一致）
 _SCHEMA = """
@@ -144,6 +146,37 @@ def seed_cities() -> None:
             "INSERT OR IGNORE INTO cities (province, city, longitude, latitude, timezone) "
             "VALUES (?, ?, ?, ?, ?)",
             _CITIES,
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def seed_demo_user() -> None:
+    """幂等创建演示账号（仅当 SEED_DEMO_USER 开启）。
+
+    Vercel 等 Serverless 环境的 SQLite 位于临时目录、冷启动后数据会重置，
+    启动时重建演示账号可保证始终能登录。已存在同名/同邮箱用户则跳过。
+    """
+    if not SEED_DEMO_USER:
+        return
+
+    username = DEMO_USERNAME.strip()
+    email = DEMO_EMAIL.strip().lower()
+    conn = get_conn()
+    try:
+        exists = conn.execute(
+            "SELECT 1 FROM users WHERE username = ? OR email = ?",
+            (username, email),
+        ).fetchone()
+        if exists:
+            return
+        password_hash = bcrypt.hashpw(
+            DEMO_PASSWORD.encode("utf-8"), bcrypt.gensalt()
+        ).decode("utf-8")
+        conn.execute(
+            "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)",
+            (username, email, password_hash),
         )
         conn.commit()
     finally:
