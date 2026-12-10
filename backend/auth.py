@@ -1,4 +1,5 @@
 """认证接口：验证码、注册、登录、退出、当前用户。"""
+import os
 import re
 from datetime import datetime
 
@@ -7,7 +8,11 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 import captcha
-from config import LOGIN_FAIL_WINDOW_SECONDS, LOGIN_MAX_FAILURES
+from config import (
+    CAPTCHA_TTL_SECONDS,
+    LOGIN_FAIL_WINDOW_SECONDS,
+    LOGIN_MAX_FAILURES,
+)
 from database import get_conn
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -51,7 +56,16 @@ class LoginBody(BaseModel):
 @router.get("/captcha")
 def get_captcha():
     captcha_id, image = captcha.generate()
-    return _ok({"captcha_id": captcha_id, "captcha_image": image})
+    data = {"captcha_id": captcha_id, "captcha_image": image}
+    # 仅本地开发环境返回答案，方便测试；Vercel（VERCEL 环境变量）不返回。
+    if not os.environ.get("VERCEL"):
+        try:
+            data["answer"] = captcha._serializer.loads(
+                captcha_id, max_age=CAPTCHA_TTL_SECONDS
+            )["c"]
+        except Exception:
+            pass
+    return _ok(data)
 
 
 @router.post("/register")
