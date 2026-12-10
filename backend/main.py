@@ -3,7 +3,7 @@ import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -57,6 +57,25 @@ async def no_cache_html(request, call_next):
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
     return response
+
+
+@app.exception_handler(404)
+async def _debug_not_found(request, exc):
+    vh = {
+        k.decode("latin-1"): v.decode("latin-1")
+        for k, v in request.headers.items()
+        if k.startswith(b"x-vercel")
+    }
+    return JSONResponse(
+        status_code=404,
+        content={
+            "detail": "Not Found",
+            "debug_path": request.url.path,
+            "debug_raw_path": request.scope.get("raw_path", b"").decode("latin-1"),
+            "debug_query": request.url.query,
+            "vercel_headers": vh,
+        },
+    )
 
 
 @app.get("/api/health")
