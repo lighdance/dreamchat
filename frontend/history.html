@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>历史记录 — 星梦智能助手</title>
+<style>
+/* ========== 主题变量（与主页面一致） ========== */
+:root{
+  --bg:#05070d;--panel:#0a0e17;
+  --line:rgba(146,168,220,.14);--line-strong:rgba(146,168,220,.26);
+  --text:#e9eef9;--muted:#8b94a9;--dim:#5a6478;
+  --accent:#7c93ff;--gold:#e6bd88;--danger:#ef8080;
+  --page-w:960px;
+  --font:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(1px 1px at 8% 12%,rgba(255,255,255,.55),transparent 60%),radial-gradient(1px 1px at 21% 34%,rgba(255,255,255,.40),transparent 60%),radial-gradient(1.5px 1.5px at 33% 8%,rgba(200,214,255,.50),transparent 60%),radial-gradient(1px 1px at 62% 14%,rgba(255,255,255,.46),transparent 60%),radial-gradient(1.5px 1.5px at 74% 39%,rgba(200,214,255,.38),transparent 60%);opacity:.55}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(900px 520px at 12% -8%,rgba(86,110,200,.16),transparent 70%),radial-gradient(800px 500px at 88% 110%,rgba(110,80,180,.12),transparent 70%)}
+
+/* ========== 顶栏 ========== */
+.topbar{position:sticky;top:0;z-index:30;height:72px;border-bottom:1px solid var(--line);background:rgba(5,7,13,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.topbar-inner{max-width:1440px;height:100%;margin:0 auto;padding:0 48px;display:flex;align-items:center;justify-content:space-between}
+.tb-left,.tb-right{display:flex;align-items:center;gap:18px}
+.logo{width:26px;height:26px;flex:none}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+.brand-name{font-size:14px;font-weight:500;letter-spacing:.18em}
+.tb-link{appearance:none;border:none;background:none;color:var(--muted);font-family:var(--font);font-size:13px;cursor:pointer;padding:6px 2px;transition:color .2s;text-decoration:none;letter-spacing:.04em}
+.tb-link:hover{color:var(--text)}
+.tb-user{display:flex;align-items:center;gap:8px;color:var(--text);font-size:13px}
+.avatar{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(124,147,255,.34);background:rgba(124,147,255,.10);font-size:11px;color:#c6d2ff}
+.tb-sep{width:1px;height:16px;background:var(--line)}
+
+/* ========== 页面主体 ========== */
+.page-main{width:var(--page-w);margin:0 auto;padding:32px 24px;min-height:calc(100vh - 72px);position:relative;z-index:1}
+.page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.page-head h1{margin:0;font-size:26px;font-weight:500;letter-spacing:.1em}
+.eyebrow{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+
+.btn-ghost{height:36px;padding:0 16px;border-radius:8px;cursor:pointer;border:1px solid var(--line-strong);background:transparent;color:var(--muted);font-family:var(--font);font-size:12px;letter-spacing:.06em;transition:all .18s}
+.btn-ghost:hover{border-color:rgba(146,168,220,.45);color:var(--text)}
+.btn-ghost.danger:hover{border-color:rgba(239,128,128,.5);color:#ef8080}
+
+/* ========== 记录列表 ========== */
+.record{border:1px solid var(--line);border-radius:12px;padding:16px 20px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01));margin-bottom:12px;transition:border-color .2s}
+.record:hover{border-color:rgba(146,168,220,.3)}
+.record-head{display:flex;align-items:center;gap:12px}
+.type-tag{font-size:11px;letter-spacing:.1em;padding:3px 10px;border-radius:999px;border:1px solid;flex:none}
+.type-tag.constellation{border-color:rgba(124,147,255,.4);color:#b9c6f6;background:rgba(124,147,255,.08)}
+.type-tag.dream{border-color:rgba(221,179,122,.4);color:#e6c79a;background:rgba(221,179,122,.08)}
+.record-time{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.record-actions{margin-left:auto;display:flex;gap:8px;flex:none}
+.record-actions button{height:28px;padding:0 12px;font-size:11px}
+.record-summary{font-size:13px;color:var(--muted);margin:10px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.detail{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+
+/* ========== 空态 / 加载提示 ========== */
+.empty{text-align:center;padding:80px 0;color:var(--dim);font-size:13px;letter-spacing:.1em}
+.load-tip{text-align:center;padding:20px 0;color:var(--dim);font-size:12px;letter-spacing:.06em}
+
+/* ========== 报告（展开详情复用） ========== */
+.zodiac-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.zodiac{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:rgba(124,147,255,.04)}
+.zodiac .z-label{font-size:10.5px;color:var(--dim);letter-spacing:.16em;margin-bottom:6px}
+.zodiac .z-name{font-size:20px;font-weight:500;color:#e4ebff;letter-spacing:.1em}
+.detail-sec{margin-bottom:20px}
+.detail-sec:last-child{margin-bottom:0}
+.detail-title{font-size:11px;font-weight:500;color:var(--accent);letter-spacing:.14em;margin-bottom:8px}
+.detail-title.gold{color:var(--gold)}
+.detail-text{font-size:13px;line-height:2;color:#a6b0c6;font-weight:300}
+.fortune-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.fortune{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:rgba(255,255,255,.018)}
+.fortune h4{margin:0 0 6px;font-size:11px;font-weight:500;letter-spacing:.14em;color:#c9d4ea}
+.fortune p{margin:0;font-size:12px;line-height:1.85;color:#98a3ba;font-weight:300}
+.luck-line{font-size:13px;color:#a6b0c6;display:flex;gap:24px;flex-wrap:wrap}
+.luck-line b{color:#dde5f5;font-weight:500}
+.tips{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.tips li{display:flex;gap:12px;font-size:12.5px;line-height:1.9;color:#a6b0c6;font-weight:300}
+.tips .idx{flex:none;font-size:10.5px;color:var(--accent);letter-spacing:.1em;padding-top:2px}
+.tips .idx.gold{color:var(--gold)}
+.meaning{border:1px solid var(--line);border-left:2px solid rgba(230,189,136,.5);border-radius:0 10px 10px 0;padding:16px 18px;background:linear-gradient(90deg,rgba(230,189,136,.06),rgba(255,255,255,.01));font-size:13px;line-height:2;color:#b3bcce;font-weight:300}
+.angle{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:rgba(255,255,255,.018)}
+.angle h4{margin:0 0 6px;font-size:11px;font-weight:500;letter-spacing:.14em;color:#e2d5c2}
+.angle p{margin:0;font-size:12px;line-height:1.85;color:#9ba5b8;font-weight:300}
+.verdict{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:999px;border:1px solid rgba(221,179,122,.35);background:rgba(221,179,122,.08);font-size:12px;color:#f0d9b8;letter-spacing:.1em;margin-bottom:12px}
+.verdict .dot{width:5px;height:5px;border-radius:50%;background:var(--gold)}
+
+.toast{position:fixed;left:50%;bottom:48px;transform:translate(-50%,12px);background:rgba(16,21,34,.95);border:1px solid var(--line-strong);color:#dce5f6;padding:11px 20px;border-radius:10px;font-size:12.5px;letter-spacing:.05em;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:99}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:720px){
+  :root{--page-w:100%}
+  .topbar-inner{padding:0 20px}
+  .zodiac-row,.fortune-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- 顶栏 -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="tb-left">
+      <a class="brand" href="home.html">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="8.5" fill="none" stroke="#7c93ff" stroke-width="1.3"/>
+          <ellipse cx="16" cy="16" rx="14" ry="5.4" fill="none" stroke="rgba(124,147,255,.5)" stroke-width="1" transform="rotate(-24 16 16)"/>
+          <circle cx="16" cy="7.4" r="1.7" fill="#e9eef9"/>
+        </svg>
+        <span class="brand-name">星梦</span>
+      </a>
+      <span class="tb-sep"></span>
+      <a class="tb-link" href="home.html">← 返回主页</a>
+    </div>
+    <div class="tb-right">
+      <span class="tb-user"><span class="avatar js-avatar">·</span><span class="js-user">…</span></span>
+      <button class="tb-link" id="btn-logout">退出登录</button>
+    </div>
+  </div>
+</header>
+
+<main class="page-main">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">HISTORY</p>
+      <h1>历史记录</h1>
+    </div>
+    <button class="btn-ghost danger" id="btn-clear" hidden>清空全部</button>
+  </div>
+
+  <!-- 列表 -->
+  <div id="list"></div>
+
+  <!-- 空态 -->
+  <div class="empty" id="empty" hidden>暂无历史记录</div>
+
+  <!-- 加载提示 -->
+  <div class="load-tip" id="load-tip" hidden>加载中…</div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const API_BASE = (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8000' : '';
+  const $ = (s) => document.querySelector(s);
+  const listEl = $('#list'), emptyEl = $('#empty'), loadTipEl = $('#load-tip'), clearBtn = $('#btn-clear');
+
+  let page = 1;
+  const pageSize = 20;
+  let total = 0;
+  let loading = false;
+  let hasMore = false;
+  let toastTimer = null;
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  function setUser(name) {
+    document.querySelectorAll('.js-user').forEach(el => el.textContent = name);
+    document.querySelectorAll('.js-avatar').forEach(el => el.textContent = name.slice(0, 1));
+  }
+
+  // ============ 登录态守卫 ============
+  async function initUser() {
+    try {
+      const res = await fetch(API_BASE + '/api/auth/me', { credentials: 'include' });
+      const json = await res.json();
+      if (json.code === 0 && json.data && json.data.username) setUser(json.data.username);
+      else window.location.href = 'login.html';
+    } catch (err) { toast('无法连接服务器'); }
+  }
+
+  // ============ 加载列表 ============
+  async function loadList() {
+    if (loading || !hasMore && page > 1) return;
+    loading = true;
+    loadTipEl.hidden = false;
+    try {
+      const res = await fetch(`${API_BASE}/api/history?page=${page}&page_size=${pageSize}`, { credentials: 'include' });
+      const json = await res.json();
+      if (json.code === 0) {
+        total = json.data.total || 0;
+        const items = json.data.items || [];
+        items.forEach(item => listEl.appendChild(renderItem(item)));
+        hasMore = listEl.children.length < total;
+        page += 1;
+        updateEmpty();
+        clearBtn.hidden = total === 0;
+      } else if (json.code === 401) {
+        window.location.href = 'login.html';
+      } else {
+        toast(json.message || '加载失败，请稍后重试');
+      }
+    } catch (err) {
+      toast('加载失败，请稍后重试');
+    } finally {
+      loading = false;
+      loadTipEl.hidden = true;
+    }
+  }
+
+  function updateEmpty() {
+    emptyEl.hidden = listEl.children.length > 0;
+  }
+
+  // ============ 渲染列表项 ============
+  function renderItem(item) {
+    const div = document.createElement('div');
+    div.className = 'record';
+    div.dataset.type = item.type;
+    div.dataset.id = item.id;
+
+    const typeLabel = item.type === 'constellation' ? '星座分析' : '周公解梦';
+    const typeClass = item.type === 'constellation' ? 'constellation' : 'dream';
+
+    div.innerHTML =
+      '<div class="record-head">' +
+        '<span class="type-tag ' + typeClass + '">' + typeLabel + '</span>' +
+        '<span class="record-time">' + formatTime(item.created_at) + '</span>' +
+        '<div class="record-actions">' +
+          '<button class="btn-ghost" data-act="toggle">展开</button>' +
+          '<button class="btn-ghost" data-act="del">删除</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="record-summary">' + (item.summary || '') + '</div>' +
+      '<div class="detail" hidden></div>';
+
+    const toggleBtn = div.querySelector('[data-act="toggle"]');
+    const delBtn = div.querySelector('[data-act="del"]');
+    const detailEl = div.querySelector('.detail');
+
+    toggleBtn.addEventListener('click', async () => {
+      if (detailEl.hidden) {
+        // 展开：加载详情
+        if (!detailEl.dataset.loaded) {
+          toggleBtn.textContent = '加载中…';
+          const detail = await loadDetail(item.type, item.id);
+          toggleBtn.textContent = '收起';
+          if (detail) {
+            detailEl.innerHTML = detail;
+            detailEl.dataset.loaded = '1';
+          } else {
+            toggleBtn.textContent = '展开';
+            return;
+          }
+        } else {
+          toggleBtn.textContent = '收起';
+        }
+        detailEl.hidden = false;
+      } else {
+        detailEl.hidden = true;
+        toggleBtn.textContent = '展开';
+      }
+    });
+
+    delBtn.addEventListener('click', async () => {
+      if (!confirm('确定删除这条记录吗？')) return;
+      const ok = await deleteItem(item.type, item.id);
+      if (ok) {
+        div.remove();
+        total -= 1;
+        updateEmpty();
+        clearBtn.hidden = total === 0;
+        toast('删除成功');
+      }
+    });
+
+    return div;
+  }
+
+  function formatTime(t) {
+    return (t || '').slice(0, 16); // YYYY-MM-DD HH:mm
+  }
+
+  // ============ 加载详情 ============
+  async function loadDetail(type, id) {
+    try {
+      const res = await fetch(`${API_BASE}/api/history/${type}/${id}`, { credentials: 'include' });
+      const json = await res.json();
+      if (json.code === 0 && json.data) {
+        return type === 'constellation'
+          ? renderConstellationDetail(json.data)
+          : renderDreamDetail(json.data);
+      }
+      if (json.code === 401) { window.location.href = 'login.html'; return null; }
+      toast(json.message || '加载详情失败');
+      return null;
+    } catch (err) {
+      toast('加载详情失败，请稍后重试');
+      return null;
+    }
+  }
+
+  function renderConstellationDetail(d) {
+    const zodiacs = [
+      ['太阳星座', d.sun_sign], ['上升星座', d.rising_sign], ['月亮星座', d.moon_sign]
+    ].map(([label, name]) =>
+      '<div class="zodiac"><div class="z-label">' + label + '</div><div class="z-name">' + (name || '') + '</div></div>'
+    ).join('');
+
+    return '<div class="zodiac-row">' + zodiacs + '</div>' +
+      '<div class="detail-sec"><div class="detail-title">性格特点</div><div class="detail-text">' + (d.personality || '') + '</div></div>' +
+      '<div class="detail-sec"><div class="detail-title">近期运势</div><div class="fortune-grid">' +
+        '<div class="fortune"><h4>事业</h4><p>' + ((d.fortune && d.fortune.career) || '') + '</p></div>' +
+        '<div class="fortune"><h4>感情</h4><p>' + ((d.fortune && d.fortune.love) || '') + '</p></div>' +
+        '<div class="fortune"><h4>健康</h4><p>' + ((d.fortune && d.fortune.health) || '') + '</p></div>' +
+      '</div></div>' +
+      '<div class="detail-sec"><div class="detail-title">幸运提示</div>' +
+        '<div class="luck-line"><span>幸运颜色：<b>' + (d.lucky_color || '') + '</b></span><span>幸运数字：<b>' + (d.lucky_number != null ? d.lucky_number : '') + '</b></span></div>' +
+      '</div>' +
+      '<div class="detail-sec"><div class="detail-title">建议和提醒</div><ul class="tips">' +
+        (d.advice || []).map((a, i) => '<li><span class="idx">' + String(i + 1).padStart(2, '0') + '</span><span>' + a + '</span></li>').join('') +
+      '</ul></div>';
+  }
+
+  function renderDreamDetail(d) {
+    const angles = [['事业', 'career'], ['感情', 'love'], ['健康', 'health']]
+      .map(([label, key]) =>
+        '<div class="angle"><h4>' + label + '</h4><p>' + ((d.angles && d.angles[key]) || '') + '</p></div>'
+      ).join('');
+
+    return '<span class="verdict"><span class="dot"></span>整体评价：' + (d.overall_rating || '') + '</span>' +
+      '<div class="detail-sec"><div class="detail-title gold">梦境核心寓意</div><div class="meaning">' + (d.core_meaning || '') + '</div></div>' +
+      '<div class="detail-sec"><div class="detail-title gold">不同角度解读</div><div class="fortune-grid">' + angles + '</div></div>' +
+      '<div class="detail-sec"><div class="detail-title gold">现实生活建议</div><ul class="tips">' +
+        (d.advice || []).map((a, i) => '<li><span class="idx gold">' + String(i + 1).padStart(2, '0') + '</span><span>' + a + '</span></li>').join('') +
+      '</ul></div>';
+  }
+
+  // ============ 删除 / 清空 ============
+  async function deleteItem(type, id) {
+    try {
+      const res = await fetch(`${API_BASE}/api/history/${type}/${id}`, { method: 'DELETE', credentials: 'include' });
+      const json = await res.json();
+      if (json.code === 0) return true;
+      if (json.code === 401) { window.location.href = 'login.html'; return false; }
+      toast(json.message || '删除失败，请稍后重试');
+      return false;
+    } catch (err) { toast('删除失败，请稍后重试'); return false; }
+  }
+
+  clearBtn.addEventListener('click', async () => {
+    if (!confirm('确定清空所有历史记录吗？此操作不可恢复。')) return;
+    try {
+      const res = await fetch(API_BASE + '/api/history', { method: 'DELETE', credentials: 'include' });
+      const json = await res.json();
+      if (json.code === 0) {
+        listEl.innerHTML = '';
+        total = 0;
+        page = 1;
+        hasMore = false;
+        updateEmpty();
+        clearBtn.hidden = true;
+        toast('清空成功');
+      } else if (json.code === 401) {
+        window.location.href = 'login.html';
+      } else {
+        toast(json.message || '清空失败，请稍后重试');
+      }
+    } catch (err) { toast('清空失败，请稍后重试'); }
+  });
+
+  // ============ 滚动加载更多 ============
+  const observer = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting && hasMore) loadList();
+  }, { rootMargin: '200px' });
+  observer.observe(loadTipEl);
+
+  // ============ 退出登录 ============
+  $('#btn-logout').addEventListener('click', async () => {
+    try { await fetch(API_BASE + '/api/auth/logout', { method: 'POST', credentials: 'include' }); } catch (err) {}
+    window.location.href = 'login.html';
+  });
+
+  // ============ 初始化 ============
+  initUser();
+  loadList();
+})();
+</script>
+</body>
+</html>

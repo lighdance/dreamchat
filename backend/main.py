@@ -1,0 +1,47 @@
+"""FastAPI 应用入口。"""
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
+
+import astrology
+import auth
+import dream
+import history
+from config import SECRET_KEY
+from database import init_db, seed_cities
+
+app = FastAPI(title="星梦智能助手", version="0.1.0")
+
+# 数据库初始化
+init_db()
+seed_cities()
+
+# Session（会话级登录态）
+app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY, same_site="lax")
+
+# CORS：允许前端跨域访问（开发环境常见来源）
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5500",
+        "http://127.0.0.1:5500",
+        "null",  # 直接以 file:// 打开前端时的 origin
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth.router)
+app.include_router(astrology.router)
+app.include_router(dream.router)
+app.include_router(history.router)
+
+
+@app.get("/api/health")
+def health():
+    return {"code": 0, "message": "ok", "data": {}}

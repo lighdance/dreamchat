@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主页面 — 星梦智能助手</title>
+<style>
+/* ========== 主题变量（与原型一致，保持深色星空风格） ========== */
+:root{
+  --bg:#05070d;
+  --panel:#0a0e17;
+  --line:rgba(146,168,220,.14);
+  --line-strong:rgba(146,168,220,.26);
+  --text:#e9eef9;
+  --muted:#8b94a9;
+  --dim:#5a6478;
+  --accent:#7c93ff;
+  --gold:#e6bd88;
+  --font:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--font);
+  font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased;min-height:100vh;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(1px 1px at 8% 12%,rgba(255,255,255,.55),transparent 60%),
+    radial-gradient(1px 1px at 21% 34%,rgba(255,255,255,.40),transparent 60%),
+    radial-gradient(1.5px 1.5px at 33% 8%,rgba(200,214,255,.50),transparent 60%),
+    radial-gradient(1px 1px at 46% 26%,rgba(255,255,255,.34),transparent 60%),
+    radial-gradient(1px 1px at 62% 14%,rgba(255,255,255,.46),transparent 60%),
+    radial-gradient(1.5px 1.5px at 74% 39%,rgba(200,214,255,.38),transparent 60%),
+    radial-gradient(1px 1px at 87% 20%,rgba(255,255,255,.42),transparent 60%),
+    radial-gradient(1px 1px at 94% 55%,rgba(255,255,255,.30),transparent 60%),
+    radial-gradient(1px 1px at 12% 68%,rgba(255,255,255,.36),transparent 60%),
+    radial-gradient(1.5px 1.5px at 27% 88%,rgba(200,214,255,.32),transparent 60%);
+  opacity:.55;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 520px at 12% -8%,rgba(86,110,200,.16),transparent 70%),
+    radial-gradient(800px 500px at 88% 110%,rgba(110,80,180,.12),transparent 70%);
+}
+
+/* ========== 顶栏 ========== */
+.topbar{
+  position:sticky;top:0;z-index:30;height:72px;
+  border-bottom:1px solid var(--line);
+  background:rgba(5,7,13,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.topbar-inner{
+  max-width:1440px;height:100%;margin:0 auto;padding:0 48px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.tb-left,.tb-right{display:flex;align-items:center;gap:18px}
+.logo{width:26px;height:26px;flex:none}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+.brand-name{font-size:14px;font-weight:500;letter-spacing:.18em}
+.tb-link{
+  appearance:none;border:none;background:none;color:var(--muted);font-family:var(--font);
+  font-size:13px;cursor:pointer;padding:6px 2px;transition:color .2s;text-decoration:none;
+  letter-spacing:.04em;
+}
+.tb-link:hover{color:var(--text)}
+.tb-user{display:flex;align-items:center;gap:8px;color:var(--text);font-size:13px}
+.avatar{
+  width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid rgba(124,147,255,.34);background:rgba(124,147,255,.10);
+  font-size:11px;color:#c6d2ff;
+}
+.tb-sep{width:1px;height:16px;background:var(--line)}
+
+/* ========== 主体 ========== */
+.home-shell{display:flex;flex-direction:column;min-height:100vh;position:relative;z-index:1}
+.home-main{
+  flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:60px 24px 24px;position:relative;
+}
+.home-main::before{
+  content:"";position:absolute;width:820px;height:820px;top:50%;left:50%;
+  transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(circle,rgba(124,147,255,.10),transparent 62%);
+}
+.home-main::after{
+  content:"";position:absolute;width:560px;height:560px;top:50%;left:50%;
+  transform:translate(-50%,-50%);border:1px solid rgba(146,168,220,.08);
+  border-radius:50%;pointer-events:none;
+}
+.home-hero{text-align:center;position:relative;z-index:2}
+.eyebrow{
+  font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--dim);margin:0 0 10px;
+}
+.home-title{
+  margin:0;font-size:58px;font-weight:500;letter-spacing:.16em;line-height:1.35;
+  background:linear-gradient(180deg,#ffffff 8%,#9aabd4 96%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-indent:.16em;
+}
+.home-sub{margin:16px 0 0;font-size:14px;color:#8f9ab1;font-weight:300;letter-spacing:.1em}
+
+.entries{width:620px;max-width:100%;margin-top:52px;display:flex;flex-direction:column;gap:16px;position:relative;z-index:2}
+.entry{
+  width:100%;display:flex;align-items:center;gap:18px;text-align:left;
+  padding:20px 22px;border-radius:12px;cursor:pointer;
+  border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
+  color:var(--text);font-family:var(--font);transition:border-color .22s,background .22s,transform .22s;
+}
+.entry:hover{border-color:rgba(146,168,220,.4);background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));transform:translateY(-2px)}
+.entry-icon{
+  width:44px;height:44px;flex:none;border-radius:10px;display:grid;place-items:center;
+  border:1px solid rgba(124,147,255,.24);background:rgba(124,147,255,.08);color:#b9c6f6;
+}
+.entry-icon svg{width:20px;height:20px}
+.entry-icon.gold{border-color:rgba(221,179,122,.24);background:rgba(221,179,122,.08);color:#e6c79a}
+.entry-main{flex:1;min-width:0}
+.entry-main strong{display:block;font-size:16px;font-weight:500;letter-spacing:.08em;margin-bottom:4px}
+.entry-main em{display:block;font-style:normal;font-size:12px;color:var(--muted);font-weight:300;letter-spacing:.04em}
+.entry-arrow{color:var(--dim);font-size:16px;transition:transform .2s,color .2s}
+.entry:hover .entry-arrow{transform:translateX(4px);color:#c6d2ff}
+
+.home-foot{padding:0 24px 34px;text-align:center;font-size:11px;color:#4c5668;letter-spacing:.08em}
+
+/* ========== Toast ========== */
+.toast{
+  position:fixed;left:50%;bottom:48px;transform:translate(-50%,12px);
+  background:rgba(16,21,34,.95);border:1px solid var(--line-strong);color:#dce5f6;
+  padding:11px 20px;border-radius:10px;font-size:12.5px;letter-spacing:.05em;
+  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:99;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:720px){
+  .topbar-inner{padding:0 20px}
+  .home-title{font-size:40px}
+  .entries{width:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="home-shell">
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="home.html">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="8.5" fill="none" stroke="#7c93ff" stroke-width="1.3"/>
+          <ellipse cx="16" cy="16" rx="14" ry="5.4" fill="none" stroke="rgba(124,147,255,.5)" stroke-width="1" transform="rotate(-24 16 16)"/>
+          <circle cx="16" cy="7.4" r="1.7" fill="#e9eef9"/>
+        </svg>
+        <span class="brand-name">星梦</span>
+      </a>
+      <div class="tb-right">
+        <button class="tb-link" id="btn-history">历史记录</button>
+        <span class="tb-sep"></span>
+        <span class="tb-user">
+          <span class="avatar js-avatar">·</span>
+          <span class="js-user">加载中…</span>
+        </span>
+        <button class="tb-link" id="btn-logout">退出登录</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主体 -->
+  <main class="home-main">
+    <div class="home-hero">
+      <p class="eyebrow">STELLAR &amp; DREAM ASSISTANT</p>
+      <h1 class="home-title">星梦智能助手</h1>
+      <p class="home-sub">选择一种方式，读懂星星与梦境的暗示</p>
+    </div>
+
+    <div class="entries">
+      <button class="entry" id="btn-astro">
+        <span class="entry-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <circle cx="12" cy="12" r="3"/>
+            <circle cx="12" cy="12" r="8.6"/>
+            <path d="M3.4 12h17.2M12 3.4v17.2" stroke="rgba(185,198,246,.45)"/>
+            <circle cx="19.4" cy="6.4" r="1.1" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="entry-main">
+          <strong>星座星盘分析</strong>
+          <em>太阳 · 上升 · 月亮，生成你的专属星图报告</em>
+        </span>
+        <span class="entry-arrow">→</span>
+      </button>
+
+      <button class="entry" id="btn-dream">
+        <span class="entry-icon gold">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M16.5 3.6a8.8 8.8 0 1 0 4 12.4A9.3 9.3 0 0 1 16.5 3.6z"/>
+            <circle cx="7.4" cy="6.2" r=".9" fill="currentColor"/>
+            <circle cx="19.6" cy="17.4" r=".7" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="entry-main">
+          <strong>周公解梦</strong>
+          <em>写下梦境，从事业 · 感情 · 健康为你解读</em>
+        </span>
+        <span class="entry-arrow">→</span>
+      </button>
+    </div>
+  </main>
+
+  <footer class="home-foot">本内容仅供娱乐参考，不构成任何专业建议</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // 后端地址（与 login.html 一致）
+  const API_BASE = (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8000' : '';
+
+  const $ = (s) => document.querySelector(s);
+  let toastTimer = null;
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // 显示当前用户名
+  function setUser(name) {
+    document.querySelector('.js-user').textContent = name;
+    document.querySelector('.js-avatar').textContent = name.slice(0, 1);
+  }
+
+  // 初始化：校验登录态并获取用户名
+  async function init() {
+    try {
+      const res = await fetch(API_BASE + '/api/auth/me', { credentials: 'include' });
+      const json = await res.json();
+      if (json.code === 0 && json.data && json.data.username) {
+        setUser(json.data.username);
+      } else {
+        // 未登录或登录态失效 → 跳转登录页
+        window.location.href = 'login.html';
+      }
+    } catch (err) {
+      toast('无法连接服务器，请确认后端已启动');
+    }
+  }
+
+  // 退出登录
+  async function logout() {
+    try {
+      await fetch(API_BASE + '/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include'
+      });
+    } catch (err) {
+      // 忽略网络错误，仍跳转登录页
+    }
+    window.location.href = 'login.html';
+  }
+
+  // 入口跳转
+  $('#btn-astro').addEventListener('click', () => { window.location.href = 'astro.html'; });
+  $('#btn-dream').addEventListener('click', () => { window.location.href = 'dream.html'; });
+  $('#btn-history').addEventListener('click', () => { window.location.href = 'history.html'; });
+  $('#btn-logout').addEventListener('click', logout);
+
+  init();
+})();
+</script>
+</body>
+</html>

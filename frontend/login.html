@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · 注册 — 星梦智能助手</title>
+<style>
+/* ========== 主题变量（与原型一致，保持深色星空风格） ========== */
+:root{
+  --bg:#05070d;
+  --panel:#0a0e17;
+  --line:rgba(146,168,220,.14);
+  --line-strong:rgba(146,168,220,.26);
+  --text:#e9eef9;
+  --muted:#8b94a9;
+  --dim:#5a6478;
+  --accent:#7c93ff;
+  --danger:#ef8080;
+  --radius:14px;
+  --font:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--font);
+  font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased;min-height:100vh;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(1px 1px at 8% 12%,rgba(255,255,255,.55),transparent 60%),
+    radial-gradient(1px 1px at 21% 34%,rgba(255,255,255,.40),transparent 60%),
+    radial-gradient(1.5px 1.5px at 33% 8%,rgba(200,214,255,.50),transparent 60%),
+    radial-gradient(1px 1px at 46% 26%,rgba(255,255,255,.34),transparent 60%),
+    radial-gradient(1px 1px at 62% 14%,rgba(255,255,255,.46),transparent 60%),
+    radial-gradient(1.5px 1.5px at 74% 39%,rgba(200,214,255,.38),transparent 60%),
+    radial-gradient(1px 1px at 87% 20%,rgba(255,255,255,.42),transparent 60%),
+    radial-gradient(1px 1px at 94% 55%,rgba(255,255,255,.30),transparent 60%),
+    radial-gradient(1px 1px at 12% 68%,rgba(255,255,255,.36),transparent 60%),
+    radial-gradient(1.5px 1.5px at 27% 88%,rgba(200,214,255,.32),transparent 60%);
+  opacity:.55;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 520px at 12% -8%,rgba(86,110,200,.16),transparent 70%),
+    radial-gradient(800px 500px at 88% 110%,rgba(110,80,180,.12),transparent 70%);
+}
+
+/* ========== 布局 ========== */
+.auth{
+  position:relative;z-index:1;
+  display:grid;grid-template-columns:minmax(0,1fr) 456px;
+  align-items:center;gap:96px;min-height:100vh;padding:56px 40px;
+  max-width:1440px;margin:0 auto;width:100%;
+}
+.auth-brand{max-width:560px;position:relative}
+.brand-eyebrow{font-size:11px;letter-spacing:.36em;color:var(--dim);margin:0 0 16px}
+.brand-title{
+  margin:0;font-size:44px;font-weight:500;letter-spacing:.14em;line-height:1.3;
+  background:linear-gradient(180deg,#fff 10%,#9fb0d8 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.brand-copy{margin:18px 0 0;font-size:15px;color:#9aa5bb;font-weight:300;line-height:2}
+.brand-foot{display:flex;align-items:center;gap:14px;margin-top:34px}
+.brand-foot span{font-size:11px;letter-spacing:.22em;color:var(--dim)}
+.brand-foot i{display:block;width:28px;height:1px;background:var(--line-strong)}
+
+/* ========== 卡片 ========== */
+.auth-card{
+  width:100%;padding:30px 32px 26px;border-radius:18px;
+  border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(15,20,33,.90),rgba(7,10,17,.94));
+  box-shadow:0 32px 80px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.card-head{margin-bottom:20px}
+.card-head h1{margin:0;font-size:20px;font-weight:500;letter-spacing:.06em}
+.card-head p{margin:6px 0 0;font-size:12px;color:var(--muted);font-weight:300}
+
+.tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:22px}
+.tab{
+  appearance:none;background:none;border:none;cursor:pointer;padding:0 2px 12px;
+  margin-right:28px;color:var(--muted);font-family:var(--font);font-size:14px;
+  letter-spacing:.08em;position:relative;transition:color .2s;
+}
+.tab[aria-selected="true"]{color:var(--text);font-weight:500}
+.tab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:transparent}
+.tab[aria-selected="true"]::after{background:var(--accent);box-shadow:0 0 12px rgba(124,147,255,.6)}
+
+/* ========== 表单 ========== */
+.form{display:flex;flex-direction:column;gap:14px}
+.field label,.lbl{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:7px;letter-spacing:.05em}
+.lbl .hint{color:var(--dim);font-size:11px;letter-spacing:.02em}
+.control{
+  width:100%;height:42px;padding:0 13px;border-radius:9px;color:var(--text);
+  background:rgba(255,255,255,.035);border:1px solid var(--line);
+  font-family:var(--font);font-size:13px;outline:none;
+  transition:border-color .18s,background .18s,box-shadow .18s;
+}
+.control::placeholder{color:#525c70;font-size:12px}
+.control:focus{border-color:rgba(124,147,255,.55);background:rgba(124,147,255,.05);box-shadow:0 0 0 3px rgba(124,147,255,.08)}
+.control.invalid{border-color:rgba(239,128,128,.55);background:rgba(239,128,128,.05)}
+.pwd-wrap{position:relative}
+.pwd-wrap .control{padding-right:44px}
+.eye{
+  position:absolute;right:6px;top:6px;width:30px;height:30px;border:none;background:none;
+  cursor:pointer;color:var(--dim);display:grid;place-items:center;border-radius:6px;
+}
+.eye:hover{color:var(--muted)}
+.eye svg{width:16px;height:16px}
+.err{display:none;margin:6px 0 0;font-size:11px;color:var(--danger);letter-spacing:.02em}
+.err.show{display:block}
+
+.captcha-row{display:flex;gap:10px;align-items:flex-start}
+.captcha-field{flex:1;min-width:0}
+.captcha-box{
+  position:relative;width:104px;height:42px;flex:none;border-radius:9px;cursor:pointer;
+  border:1px solid var(--line);overflow:hidden;background:rgba(255,255,255,.03);
+}
+.captcha-box img{width:100%;height:100%;object-fit:cover;display:block}
+.captcha-box::after{
+  content:"点击刷新";position:absolute;inset:0;display:grid;place-items:center;
+  font-size:10px;color:#cfdaff;background:rgba(10,14,23,.75);opacity:0;transition:opacity .15s;
+}
+.captcha-box:hover::after{opacity:1}
+
+.check{
+  display:flex;align-items:flex-start;gap:9px;font-size:12px;color:var(--muted);
+  line-height:1.7;cursor:pointer;margin-top:2px;
+}
+.checkbox{
+  appearance:none;-webkit-appearance:none;margin:2px 0 0;flex:none;
+  width:15px;height:15px;border-radius:4px;cursor:pointer;
+  border:1px solid var(--line-strong);background:rgba(255,255,255,.03);position:relative;
+}
+.checkbox:checked{border-color:rgba(124,147,255,.6);background:rgba(124,147,255,.16)}
+.checkbox:checked::after{
+  content:"";position:absolute;left:4px;top:0;width:5px;height:9px;
+  border-right:1px solid #cdd8ff;border-bottom:1px solid #cdd8ff;transform:rotate(40deg);
+}
+.check a{color:#b9c6f6;text-decoration:none;border-bottom:1px solid rgba(185,198,246,.35)}
+
+.btn-primary{
+  width:100%;height:44px;margin-top:6px;border-radius:9px;border:1px solid rgba(255,255,255,.5);
+  background:linear-gradient(180deg,#eef3ff,#c8d5f7);color:#0a1020;
+  font-family:var(--font);font-size:13px;font-weight:500;letter-spacing:.16em;cursor:pointer;
+  transition:filter .18s,transform .12s;box-shadow:0 10px 30px -14px rgba(170,190,255,.55);
+}
+.btn-primary:hover{filter:brightness(1.06)}
+.btn-primary:active{transform:translateY(1px)}
+.btn-primary[disabled]{opacity:.6;cursor:not-allowed}
+
+.form-foot{margin-top:16px;text-align:center;font-size:12px;color:var(--dim)}
+.form-foot a{color:#b9c6f6;text-decoration:none;margin-left:4px}
+.field-note{font-size:11px;color:var(--dim);margin:14px 0 0;text-align:center;letter-spacing:.02em}
+.auth-legal{margin-top:18px;font-size:11px;color:#4c5668;text-align:center;letter-spacing:.06em}
+
+/* ========== Toast ========== */
+.toast{
+  position:fixed;left:50%;bottom:48px;transform:translate(-50%,12px);
+  background:rgba(16,21,34,.95);border:1px solid var(--line-strong);color:#dce5f6;
+  padding:11px 20px;border-radius:10px;font-size:12.5px;letter-spacing:.05em;
+  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:99;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:960px){
+  .auth{grid-template-columns:1fr;gap:32px;justify-items:center;text-align:center}
+  .auth-brand{display:flex;flex-direction:column;align-items:center}
+  .auth-card{max-width:460px}
+}
+</style>
+</head>
+<body>
+
+<main class="auth">
+  <!-- 品牌区 -->
+  <div class="auth-brand">
+    <p class="brand-eyebrow">STELLAR · DREAM</p>
+    <h1 class="brand-title">星梦智能助手</h1>
+    <p class="brand-copy">在星图里看见自己，<br>在梦境里听见内心。</p>
+    <div class="brand-foot"><i></i><span>AI 星盘分析 · 周公解梦</span></div>
+  </div>
+
+  <!-- 表单卡片 -->
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="card-head">
+        <h1 id="auth-title">欢迎回来</h1>
+        <p id="auth-sub">登录后查看你的星盘与梦境记录</p>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-tab="login">登录</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="register">注册</button>
+      </div>
+
+      <!-- 登录表单 -->
+      <form class="form" id="login-form" novalidate autocomplete="off">
+        <div class="field">
+          <label for="login-account">账号</label>
+          <input class="control" id="login-account" type="text" placeholder="用户名或邮箱" autocomplete="username">
+          <p class="err" data-err="login-account"></p>
+        </div>
+
+        <div class="field">
+          <label for="login-pwd">密码</label>
+          <div class="pwd-wrap">
+            <input class="control" id="login-pwd" type="password" placeholder="请输入密码" autocomplete="current-password">
+            <button class="eye" type="button" data-eye="login-pwd" aria-label="切换密码可见性">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+            </button>
+          </div>
+          <p class="err" data-err="login-pwd"></p>
+        </div>
+
+        <div class="field" id="login-captcha-field" hidden>
+          <label for="login-captcha">图形验证码</label>
+          <div class="captcha-row">
+            <div class="captcha-field">
+              <input class="control" id="login-captcha" type="text" placeholder="不区分大小写" maxlength="4" autocomplete="off">
+              <p class="err" data-err="login-captcha"></p>
+            </div>
+            <div class="captcha-box" id="login-captcha-box" title="点击刷新">
+              <img id="login-captcha-img" alt="验证码">
+            </div>
+          </div>
+        </div>
+
+        <p class="field-note">登录状态仅在本次会话内有效，关闭浏览器后自动退出</p>
+        <button class="btn-primary" type="submit" id="login-submit">登 录</button>
+        <div class="form-foot">没有账号？<a href="#" data-switch="register">去注册</a></div>
+      </form>
+
+      <!-- 注册表单 -->
+      <form class="form" id="register-form" novalidate autocomplete="off" hidden>
+        <div class="field">
+          <div class="lbl"><label for="reg-user">用户名</label><span class="hint">3–20 位，字母 / 数字 / 下划线</span></div>
+          <input class="control" id="reg-user" type="text" placeholder="请输入用户名" maxlength="20" autocomplete="username">
+          <p class="err" data-err="reg-user"></p>
+        </div>
+
+        <div class="field">
+          <div class="lbl"><label for="reg-pwd">密码</label><span class="hint">6–20 位，须含字母与数字</span></div>
+          <div class="pwd-wrap">
+            <input class="control" id="reg-pwd" type="password" placeholder="请输入密码" autocomplete="new-password">
+            <button class="eye" type="button" data-eye="reg-pwd" aria-label="切换密码可见性">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+            </button>
+          </div>
+          <p class="err" data-err="reg-pwd"></p>
+        </div>
+
+        <div class="field">
+          <label for="reg-pwd2">确认密码</label>
+          <input class="control" id="reg-pwd2" type="password" placeholder="请再次输入密码" autocomplete="new-password">
+          <p class="err" data-err="reg-pwd2"></p>
+        </div>
+
+        <div class="field">
+          <div class="lbl"><label for="reg-email">邮箱</label><span class="hint">用于账号唯一性校验</span></div>
+          <input class="control" id="reg-email" type="email" placeholder="name@example.com" autocomplete="email">
+          <p class="err" data-err="reg-email"></p>
+        </div>
+
+        <div class="field">
+          <label for="reg-captcha">图形验证码</label>
+          <div class="captcha-row">
+            <div class="captcha-field">
+              <input class="control" id="reg-captcha" type="text" placeholder="不区分大小写" maxlength="4" autocomplete="off">
+              <p class="err" data-err="reg-captcha"></p>
+            </div>
+            <div class="captcha-box" id="reg-captcha-box" title="点击刷新">
+              <img id="reg-captcha-img" alt="验证码">
+            </div>
+          </div>
+        </div>
+
+        <label class="check">
+          <input class="checkbox" type="checkbox" id="reg-agree">
+          <span>我已阅读并同意 <a href="#" data-agree>《用户协议》</a> 与 <a href="#" data-agree>《隐私政策》</a></span>
+        </label>
+        <p class="err" data-err="reg-agree" style="margin-top:-6px"></p>
+
+        <button class="btn-primary" type="submit" id="register-submit" style="margin-top:4px">注 册</button>
+        <div class="form-foot">已有账号？<a href="#" data-switch="login">去登录</a></div>
+      </form>
+    </div>
+    <p class="auth-legal">本产品面向 18 岁及以上用户 · 内容仅供娱乐参考</p>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ============ 配置 ============
+  // 后端地址：前后端同源时留空字符串 ''；跨域联调时改为后端实际地址
+  const API_BASE = (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8000' : '';
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+  const loginForm = $('#login-form');
+  const registerForm = $('#register-form');
+
+  // 登录是否需要验证码（收到后端 429 后置为 true）
+  let loginNeedCaptcha = false;
+  // 各验证码的标识（后端返回）
+  let loginCaptchaId = '';
+  let regCaptchaId = '';
+
+  // ============ Toast ============
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ============ 错误提示 ============
+  function setErr(key, msg) {
+    const el = document.querySelector('[data-err="' + key + '"]');
+    if (el) { el.textContent = msg || ''; el.classList.toggle('show', !!msg); }
+  }
+  function mark(id, bad) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('invalid', !!bad);
+  }
+  function clearErrors(scope) {
+    $$('.err', scope).forEach(e => { e.textContent = ''; e.classList.remove('show'); });
+    $$('.control', scope).forEach(c => c.classList.remove('invalid'));
+  }
+
+  // ============ Tab 切换 ============
+  function switchTab(name) {
+    const isLogin = name === 'login';
+    $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.getAttribute('data-tab') === name)));
+    loginForm.hidden = !isLogin;
+    registerForm.hidden = isLogin;
+    $('#auth-title').textContent = isLogin ? '欢迎回来' : '创建账号';
+    $('#auth-sub').textContent = isLogin ? '登录后查看你的星盘与梦境记录' : '注册后即可生成第一份专属报告';
+    clearErrors(document);
+    // 切到注册时确保注册验证码已加载
+    if (!isLogin && !regCaptchaId) loadCaptcha('register');
+  }
+  $$('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.getAttribute('data-tab'))));
+  $$('[data-switch]').forEach(a => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    switchTab(a.getAttribute('data-switch'));
+  }));
+  $$('[data-agree]').forEach(a => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    toast('协议页暂未提供');
+  }));
+
+  // ============ 密码可见性 ============
+  $$('[data-eye]').forEach(btn => btn.addEventListener('click', () => {
+    const input = document.getElementById(btn.getAttribute('data-eye'));
+    input.type = input.type === 'password' ? 'text' : 'password';
+    btn.style.color = input.type === 'text' ? '#cfdaff' : '';
+  }));
+
+  // ============ 验证码 ============
+  async function loadCaptcha(type) {
+    const box = $('#' + type + '-captcha-box');
+    const img = $('#' + type + '-captcha-img');
+    try {
+      const res = await fetch(API_BASE + '/api/auth/captcha', { credentials: 'include' });
+      const json = await res.json();
+      if (json.code === 0 && json.data) {
+        if (type === 'login') loginCaptchaId = json.data.captcha_id;
+        else regCaptchaId = json.data.captcha_id;
+        img.src = json.data.captcha_image;
+      } else {
+        toast('验证码加载失败，请点击重试');
+      }
+    } catch (err) {
+      toast('无法连接服务器，请确认后端已启动');
+    }
+  }
+
+  // 点击验证码刷新
+  $('#login-captcha-box').addEventListener('click', () => loadCaptcha('login'));
+  $('#reg-captcha-box').addEventListener('click', () => loadCaptcha('register'));
+
+  // 显示/隐藏登录验证码
+  function showLoginCaptcha() {
+    loginNeedCaptcha = true;
+    $('#login-captcha-field').hidden = false;
+    loadCaptcha('login');
+  }
+  function hideLoginCaptcha() {
+    loginNeedCaptcha = false;
+    $('#login-captcha-field').hidden = true;
+    $('#login-captcha').value = '';
+  }
+
+  // ============ 工具：通用请求 ============
+  async function request(path, body) {
+    const res = await fetch(API_BASE + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body)
+    });
+    return res.json();
+  }
+
+  // ============ 登录 ============
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearErrors(loginForm);
+    const acc = $('#login-account').value.trim();
+    const pwd = $('#login-pwd').value;
+    const cap = $('#login-captcha').value.trim();
+    let ok = true;
+
+    if (!acc) { setErr('login-account', '请输入账号'); mark('login-account', true); ok = false; }
+    if (!pwd) { setErr('login-pwd', '请输入密码'); mark('login-pwd', true); ok = false; }
+    if (loginNeedCaptcha && !cap) { setErr('login-captcha', '请输入验证码'); mark('login-captcha', true); ok = false; }
+    if (!ok) return;
+
+    const body = { account: acc, password: pwd };
+    if (loginNeedCaptcha) {
+      body.captcha_id = loginCaptchaId;
+      body.captcha = cap;
+    }
+
+    const btn = $('#login-submit');
+    btn.disabled = true;
+    btn.textContent = '登录中…';
+
+    try {
+      const json = await request('/api/auth/login', body);
+
+      if (json.code === 0) {
+        toast('登录成功');
+        hideLoginCaptcha();
+        // 跳转主页面（主页面开发完成后对接）
+        window.location.href = 'home.html';
+      } else if (json.code === 429) {
+        // 连续失败 5 次，需要验证码
+        showLoginCaptcha();
+        toast(json.message || '连续失败 5 次，请输入图形验证码');
+      } else if (json.code === 400) {
+        const msg = json.message || '';
+        if (msg.includes('验证码')) {
+          setErr('login-captcha', msg); mark('login-captcha', true);
+          loadCaptcha('login'); // 验证码一次性，刷新
+        } else {
+          setErr('login-pwd', msg || '用户名或密码错误'); mark('login-pwd', true);
+        }
+      } else {
+        toast(json.message || '登录失败，请稍后重试');
+      }
+    } catch (err) {
+      toast('无法连接服务器，请确认后端已启动');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '登 录';
+    }
+  });
+
+  // ============ 注册 ============
+  registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearErrors(registerForm);
+    const user = $('#reg-user').value.trim();
+    const pwd = $('#reg-pwd').value;
+    const pwd2 = $('#reg-pwd2').value;
+    const email = $('#reg-email').value.trim();
+    const cap = $('#reg-captcha').value.trim();
+    const agree = $('#reg-agree').checked;
+    let ok = true;
+
+    // 前端校验（与需求文档一致）
+    if (!user) { setErr('reg-user', '请输入用户名'); mark('reg-user', true); ok = false; }
+    else if (!/^[A-Za-z0-9_]{3,20}$/.test(user)) { setErr('reg-user', '用户名需为 3-20 个字符，仅含字母、数字、下划线'); mark('reg-user', true); ok = false; }
+
+    if (!pwd) { setErr('reg-pwd', '请输入密码'); mark('reg-pwd', true); ok = false; }
+    else if (!/^[A-Za-z0-9]{6,20}$/.test(pwd) || !/[A-Za-z]/.test(pwd) || !/[0-9]/.test(pwd)) {
+      setErr('reg-pwd', '密码需为 6-20 个字符，且同时包含字母和数字'); mark('reg-pwd', true); ok = false;
+    }
+
+    if (!pwd2) { setErr('reg-pwd2', '请再次输入密码'); mark('reg-pwd2', true); ok = false; }
+    else if (pwd && pwd2 !== pwd) { setErr('reg-pwd2', '密码不一致，请重新输入'); mark('reg-pwd2', true); ok = false; }
+
+    if (!email) { setErr('reg-email', '请输入邮箱'); mark('reg-email', true); ok = false; }
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setErr('reg-email', '请输入正确的邮箱地址'); mark('reg-email', true); ok = false; }
+
+    if (!cap) { setErr('reg-captcha', '请输入验证码'); mark('reg-captcha', true); ok = false; }
+    if (!agree) { setErr('reg-agree', '请先阅读并同意用户协议与隐私政策'); ok = false; }
+    if (!ok) return;
+
+    const body = {
+      username: user,
+      password: pwd,
+      email: email,
+      captcha_id: regCaptchaId,
+      captcha: cap
+    };
+
+    const btn = $('#register-submit');
+    btn.disabled = true;
+    btn.textContent = '注册中…';
+
+    try {
+      const json = await request('/api/auth/register', body);
+
+      if (json.code === 0) {
+        toast('注册成功，请登录');
+        // 预填用户名并切到登录
+        $('#login-account').value = user;
+        switchTab('login');
+        $('#login-pwd').focus();
+      } else if (json.code === 400 && (json.message || '').includes('验证码')) {
+        setErr('reg-captcha', json.message); mark('reg-captcha', true);
+        loadCaptcha('register'); // 验证码一次性，刷新
+      } else if (json.code === 409) {
+        // 用户名或邮箱已存在，需区分提示
+        const msg = json.message || '';
+        if (msg.includes('邮箱')) { setErr('reg-email', msg); mark('reg-email', true); }
+        else { setErr('reg-user', msg); mark('reg-user', true); }
+        loadCaptcha('register');
+      } else {
+        toast(json.message || '注册失败，请稍后重试');
+      }
+    } catch (err) {
+      toast('无法连接服务器，请确认后端已启动');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '注 册';
+    }
+  });
+
+  // ============ 初始化 ============
+  switchTab('login');
+  loadCaptcha('register'); // 预加载注册验证码
+})();
+</script>
+</body>
+</html>

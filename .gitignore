@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# SQLite 数据库（含运行时用户数据，不入库）
+*.db
+*.sqlite
+*.sqlite3
+
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel/
+
+# 编辑器 / 系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
