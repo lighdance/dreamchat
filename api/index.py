@@ -1,16 +1,16 @@
 """Vercel Python Function 入口（/api 精确路径）。
 
-Vercel 会把本文件作为单个 ASGI 函数。后端模块位于 backend/ 且使用扁平导入
-（如 ``import astrology``），因此这里先把 backend/ 加入 sys.path，再导出 ``app``。
+Vercel 的 ``/api/(.*) -> /api/index.py`` 重写会把 ASGI 收到的 path 变成
+函数文件路径 ``/api/index.py``，原始子路径（如 ``auth/captcha``）丢失，
+导致 FastAPI 匹配不到路由而 404。
 
-注意：Vercel 的 ``/api/(.*) -> /api/index.py`` 重写在某些情况下会让 ASGI
-收到的 path 变成函数文件路径而非原始的 ``/api/auth/...``，导致 FastAPI 404。
-这里通过 ``x-vercel-original-path`` 还原原始路径；同时项目还提供
-``api/[...path].py`` 作为原生 catch-all 动态路由，双保险。
+因此 vercel.json 在重写目标上追加 ``?__path=$1``，本文件从查询参数还原
+真实路径；同时兼容 ``x-vercel-original-path`` 头。
 """
 
 import os
 import sys
+from urllib.parse import parse_qsl, urlencode
 
 _BACKEND_DIR = os.path.abspath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend")
@@ -21,25 +21,45 @@ if _BACKEND_DIR not in sys.path:
 from main import app as _fastapi_app  # noqa: E402
 
 
-async def app(scope, receive, send):
-    if scope.get("type") == "http":
-        cur_path = scope.get("path", "")
-        orig_path = None
+def _restore_original_path(scope):
+    if scope.get("type") != "http":
+        return
+
+    query = scope.get("query_string", b"").decode("latin-1")
+    pairs = parse_qsl(query, keep_blank_values=True)
+
+    path_hint = None
+    kept = []
+    for key, value in pairs:
+        if key == "__path":
+            path_hint = value
+        else:
+            kept.append((key, value))
+
+    # 兜底：部分平台会通过请求头给出原始路径
+    if not path_hint:
         for key, value in scope.get("headers") or []:
             if key == b"x-vercel-original-path":
-                orig_path = value.decode("latin-1")
+                original = value.decode("latin-1")
+                if original.startswith("/api/"):
+                    path_hint = original[len("/api/"):]
                 break
-        # 仅当当前路径丢失了 /api 前缀、且原始路径是 /api/* 时才还原，
-        # 避免影响本来就正确的请求。
-        if (
-            orig_path
-            and orig_path.startswith("/api/")
-            and not cur_path.startswith("/api/")
-        ):
-            path, _, query = orig_path.partition("?")
-            scope["path"] = path
-            if query:
-                scope["query_string"] = query.encode("latin-1")
+
+    if not path_hint:
+        return
+
+    if path_hint.startswith("/api/"):
+        full_path = path_hint
+    else:
+        full_path = "/api/" + path_hint.lstrip("/")
+
+    scope["path"] = full_path
+    scope["raw_path"] = full_path.encode("latin-1")
+    scope["query_string"] = urlencode(kept).encode("latin-1")
+
+
+async def app(scope, receive, send):
+    _restore_original_path(scope)
     await _fastapi_app(scope, receive, send)
 
 
