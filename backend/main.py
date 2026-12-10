@@ -1,6 +1,10 @@
 """FastAPI 应用入口。"""
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 import astrology
@@ -46,3 +50,17 @@ app.include_router(history.router)
 @app.get("/api/health")
 def health():
     return {"code": 0, "message": "ok", "data": {}}
+
+
+# 本地开发：由后端直接托管 frontend/ 静态页面，访问 http://localhost:8000 即进入首页。
+# Vercel 上页面由平台托管 public/，且只有 /api/* 会转发到本函数，因此仅在非 Vercel 环境挂载。
+_FRONTEND_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "frontend")
+)
+if not os.environ.get("VERCEL") and os.path.isdir(_FRONTEND_DIR):
+
+    @app.get("/")
+    def _root_redirect():
+        return RedirectResponse(url="/home.html")
+
+    app.mount("/", StaticFiles(directory=_FRONTEND_DIR, html=True), name="frontend")
