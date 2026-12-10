@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 
 import bcrypt
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
 import captcha
@@ -59,13 +59,19 @@ def get_captcha():
     data = {"captcha_id": captcha_id, "captcha_image": image}
     # 仅本地开发环境返回答案，方便测试；Vercel（VERCEL 环境变量）不返回。
     if not os.environ.get("VERCEL"):
-        try:
-            data["answer"] = captcha._serializer.loads(
-                captcha_id, max_age=CAPTCHA_TTL_SECONDS
-            )["c"]
-        except Exception:
-            pass
+        answer = captcha.code_from_token(captcha_id)
+        if answer:
+            data["answer"] = answer
     return _ok(data)
+
+
+@router.get("/captcha/image")
+def captcha_image(cid: str):
+    """以 PNG 字节返回验证码图片，前端用 <img src> 直接加载。"""
+    code = captcha.code_from_token(cid)
+    if not code:
+        return Response(status_code=400)
+    return Response(content=captcha.draw_png(code), media_type="image/png")
 
 
 @router.post("/register")
