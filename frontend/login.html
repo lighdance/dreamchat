@@ -426,15 +426,26 @@ body::after{
           if (oldHint) oldHint.remove();
           if (img) {
             img.style.display = '';
+            delete img.dataset.fallback;
             delete img.dataset.retried;
+            const cid = json.data.captcha_id;
+            const endpointUrl = API_BASE + '/api/auth/captcha/image?cid='
+              + encodeURIComponent(cid) + '&t=' + Date.now();
             img.onerror = () => {
+              // 内嵌 data URI 失败时，回退到独立图片接口
+              if (!img.dataset.fallback && json.data.captcha_image) {
+                img.dataset.fallback = '1';
+                img.src = endpointUrl;
+                return;
+              }
+              // 独立接口也失败：整体重新获取一次
               if (!img.dataset.retried) {
                 img.dataset.retried = '1';
                 loadCaptcha(type);
               }
             };
-            img.src = API_BASE + '/api/auth/captcha/image?cid='
-              + encodeURIComponent(json.data.captcha_id) + '&t=' + Date.now();
+            // 优先用 JSON 内嵌的 base64 图片，避免二次请求被浏览器扩展/缓存拦截
+            img.src = json.data.captcha_image || endpointUrl;
           }
         }
       } else {
