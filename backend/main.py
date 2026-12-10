@@ -62,9 +62,9 @@ async def no_cache_html(request, call_next):
 @app.exception_handler(404)
 async def _debug_not_found(request, exc):
     vh = {
-        k.decode("latin-1"): v.decode("latin-1")
+        k: v
         for k, v in request.headers.items()
-        if k.startswith(b"x-vercel")
+        if k.startswith("x-vercel")
     }
     return JSONResponse(
         status_code=404,
